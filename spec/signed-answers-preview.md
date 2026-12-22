@@ -38,7 +38,7 @@ It is the body of RC§5.1 with four members added:
 
 | Member | Type | Meaning |
 |---|---|---|
-| `issuer` | string | the issuer the responder answers for, equal to the Passport's `issuer` (AIP§9.1) |
+| `issuer` | string | the issuer the responder answers for: the Passport's `issuer` (AIP§9.1) or, for a caller that asks by identity and holds no Passport, the issuer it configured the responder for |
 | `asked` | object | what the request asked, after percent-decoding: `{subject}`, or `{authority, identifier}` when asked by identity (RC§3.1) |
 | `max_age` | integer | seconds after `evaluated_at` during which the answer may be acted on; equal to the `max-age` of the `Cache-Control` sent with it, and 0 when that is absent, 0, `no-store` or `no-cache` |
 | `signatures` | array | exactly one entry, as in AIP§4 |
@@ -130,8 +130,9 @@ A caller configured to require signed answers from an issuer, for every action o
 irreversible ones, MUST treat as revoked an answer:
 
 - without exactly one signature that verifies under the issuer's answer key set;
-- whose `issuer` differs from the Passport's `issuer`, or whose `asked` differs from what the
-  caller asked;
+- whose `issuer` is not the issuer the caller asked for (the Passport's `issuer` or, when it
+  asks by identity and holds no Passport, the issuer it configured the responder for), or
+  whose `asked` differs from what the caller asked;
 - whose `max_age` is absent or not an integer of 0 or more.
 
 `max_age` can only shorten what RC§5.3 allows. A caller MUST NOT apply a signed answer later
@@ -155,7 +156,8 @@ the RFC 8785 form, so the answer can be checked again from the bytes alone.
 
 **Privacy.** A signed `reason` and `state_version` are provable to anyone the caller shows the
 answer to, for as long as it is kept (RC§11). A responder MAY omit `reason` from answers to a
-caller not authorized to see it, as RC§11 already allows, and SHOULD do so when it signs.
+caller not authorized to see it, as RC§11 already allows. The same choice applies whether or
+not it signs.
 
 ## 6. Tier 2: an answer tied to one action
 
@@ -195,5 +197,3 @@ presenter learns about the subject's state, is the trade-off of RC§8 q2.
    already do, and this preview relies on it.
 2. Where does an issuer publish its evidence period (§3.4), and the time from which a
    withdrawn answer key was compromised?
-3. Should a responder that signs some answers sign all of them, so that a missing signature
-   from that responder is itself a signal?
